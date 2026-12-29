@@ -23,6 +23,13 @@ class WeatherServiceTest {
         {"startTime": "2026-01-15T11:00:00-05:00", "temperature": 10, "temperatureUnit": "F"},
         {"startTime": "2026-01-15T13:00:00-05:00", "temperature": 50, "temperatureUnit": "F",
          "shortForecast": "Sunny", "windSpeed": "5 to 10 mph", "relativeHumidity": {"value": 40}}]}}"""
+    private var dailyAnswer: String? = """{"properties": {"periods": [
+        {"name": "Today", "startTime": "2026-01-15T13:00:00-05:00", "isDaytime": true, "temperature": 51,
+         "temperatureUnit": "F", "shortForecast": "Rain Likely", "detailedForecast": "Rain after 2pm.",
+         "probabilityOfPrecipitation": {"value": 70}},
+        {"name": "Tonight", "startTime": "2026-01-15T18:00:00-05:00", "isDaytime": false, "temperature": 28,
+         "temperatureUnit": "F", "shortForecast": "Cloudy", "detailedForecast": "Cloudy and cold.",
+         "probabilityOfPrecipitation": {"value": null}}]}}"""
     private var stationLatitude = 41.51 // less than a mile away
 
     private fun station(celsius: String, time: String) = """{"properties": {"timestamp": "$time",
@@ -33,18 +40,19 @@ class WeatherServiceTest {
         val answer = when {
             "zippopotam" in url -> zipAnswer
             "/points/41.5,-81.7" in url -> """{"properties": {"observationStations": "https://x/station-list",
-                "forecastHourly": "https://x/hourly"}}"""
+                "forecastHourly": "https://x/hourly", "forecast": "https://x/daily"}}"""
             "/station-list" in url -> """{"features": [{"geometry": {"coordinates": [-81.7, $stationLatitude]},
                 "properties": {"stationIdentifier": "KTST", "name": "Test Airport"}}]}"""
             "/stations/KTST/" in url -> stationAnswer
             "open-meteo" in url -> openMeteoAnswer
             "/hourly" in url -> hourlyAnswer
+            "/daily" in url -> dailyAnswer
             else -> error("The app asked for an unexpected address: $url")
         }
         return JSONObject(answer ?: throw IOException("down"))
     }
 
-    private fun weather() = WeatherService(::fakeDownload) { now }.currentWeather("44114")
+    private fun weather() = WeatherService(::fakeDownload) { now }.weather("44114")
 
     @Test
     fun `shows the town for the ZIP code`() {
@@ -116,5 +124,30 @@ class WeatherServiceTest {
         zipAnswer = null
         val problem = assertThrows(IOException::class.java) { weather() }
         assertTrue(problem !is UnknownZipException)
+    }
+
+    @Test
+    fun `shows the forecast for today`() {
+        val today = weather().days.single()
+        assertEquals(51.0, today.highF!!, 0.01)
+        assertEquals(28.0, today.lowF!!, 0.01)
+        assertEquals("Rain Likely", today.conditions)
+        assertEquals(70, today.chanceOfRainOrSnow)
+        assertEquals("Today: Rain after 2pm.\n\nTonight: Cloudy and cold.", today.fullText)
+    }
+
+    @Test
+    fun `the hourly forecast starts with the current hour`() {
+        assertEquals(50.0, weather().hours.first().tempF, 0.01)
+    }
+
+    @Test
+    fun `still shows the current weather when the forecasts are down`() {
+        hourlyAnswer = null
+        dailyAnswer = null
+        val weather = weather()
+        assertEquals(32.0, weather.reading.tempF, 0.01)
+        assertTrue(weather.hours.isEmpty())
+        assertTrue(weather.days.isEmpty())
     }
 }

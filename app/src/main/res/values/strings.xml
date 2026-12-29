@@ -13,4 +13,18 @@
     <string name="wind">Wind %1$d mph</string>
     <string name="humidity">Humidity %1$d%%</string>
     <string name="source">%1$s, %2$s</string>
+    <string name="degrees">%1$d°</string>
+    <string name="percent">%1$d%%</string>
+    <string name="next_hours">Next 24 hours</string>
+    <string name="next_days">Next 7 days</string>
+    <string name="chance_note">% is the chance of rain or snow</string>
+    <string name="tap_note">Tap a day to read its full forecast</string>
+    <string name="forecast_missing">This forecast is not available right now.</string>
+    <string name="today">Today</string>
+    <string name="tonight">Tonight</string>
+    <string name="night">Night: %1$s</string>
+    <string name="high">High %1$s</string>
+    <string name="low">Low %1$s</string>
+    <string name="open">Open</string>
+    <string name="closed">Closed</string>
 </resources>
