@@ -1,0 +1,16 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+
+# Settings for this computer only
+local.properties
+.idea/
+*.iml
+
+# Signing keys and passwords: never share these
+*.jks
+*.keystore
+keystore.properties
