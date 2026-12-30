@@ -1,10 +1,6 @@
 package io.github.triqstr.weather
 
 import android.app.PendingIntent
-import android.app.job.JobInfo
-import android.app.job.JobParameters
-import android.app.job.JobScheduler
-import android.app.job.JobService
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -13,35 +9,20 @@ import android.content.Intent
 import android.text.format.DateUtils
 import android.view.View
 import android.widget.RemoteViews
-import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
-private const val JOB_ID = 1
-private const val UPDATE_EVERY_MS = 30 * 60 * 1000L
-
-/** The home screen widget. It draws the saved weather, and WidgetUpdateJob keeps that up to date. */
+/** The home screen widget. It draws the saved weather, and BackgroundUpdates keeps that up to date. */
 class WeatherWidget : AppWidgetProvider() {
 
     /** Runs when a widget is added, when the phone starts, and when the app is updated. */
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         draw(context)
-        startUpdates(context)
+        BackgroundUpdates.startOrStop(context)
     }
 
     /** Runs when the last widget is removed. */
     override fun onDisabled(context: Context) {
-        context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
-    }
-
-    private fun startUpdates(context: Context) {
-        val scheduler = context.getSystemService(JobScheduler::class.java)
-        if (scheduler.getPendingJob(JOB_ID) != null) return
-        scheduler.schedule(
-            JobInfo.Builder(JOB_ID, ComponentName(context, WidgetUpdateJob::class.java))
-                .setPeriodic(UPDATE_EVERY_MS)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .build()
-        )
+        BackgroundUpdates.startOrStop(context)
     }
 
     companion object {
@@ -80,20 +61,4 @@ class WeatherWidget : AppWidgetProvider() {
             return views
         }
     }
-}
-
-/** Android runs this about every 30 minutes while there is a widget and an internet connection. */
-class WidgetUpdateJob : JobService() {
-
-    override fun onStartJob(params: JobParameters): Boolean {
-        thread {
-            // If this fails, the widget keeps its old weather and time until the next try.
-            runCatching { WeatherUpdater.on(this).refresh() }
-            WeatherWidget.draw(this)
-            jobFinished(params, false)
-        }
-        return true
-    }
-
-    override fun onStopJob(params: JobParameters) = false
 }
