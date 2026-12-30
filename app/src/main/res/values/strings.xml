@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My Weather</string>
+    <string name="zip_label">ZIP code</string>
+    <string name="show_weather">Show weather</string>
+    <string name="loading">Getting the weather…</string>
+    <string name="zip_needed">Type a 5-digit US ZIP code.</string>
+    <string name="unknown_zip">ZIP code %1$s was not found. Check the number and try again.</string>
+    <string name="no_connection">Could not get the weather. Check your internet connection and try again.</string>
+    <string name="no_connection_saved">Could not get new weather. Check your internet connection.\n\nThis is the saved weather for %1$s from %2$s.</string>
+    <string name="unexpected_problem">Something went wrong while reading the weather. Please try again.</string>
+    <string name="temperature">%1$d°F</string>
+    <string name="feels_like">Feels like %1$d°F</string>
+    <string name="wind">Wind %1$d mph</string>
+    <string name="humidity">Humidity %1$d%%</string>
+    <string name="source">%1$s, %2$s</string>
+    <string name="degrees">%1$d°</string>
+    <string name="percent">%1$d%%</string>
+    <string name="next_hours">Next 24 hours</string>
+    <string name="next_days">Next 7 days</string>
+    <string name="chance_note">% is the chance of rain or snow</string>
+    <string name="tap_note">Tap a day to read its full forecast</string>
+    <string name="forecast_missing">This forecast is not available right now.</string>
+    <string name="today">Today</string>
+    <string name="tonight">Tonight</string>
+    <string name="night">Night: %1$s</string>
+    <string name="high">High %1$s</string>
+    <string name="low">Low %1$s</string>
+    <string name="open">Open</string>
+    <string name="closed">Closed</string>
+    <string name="widget_description">The current temperature where you are</string>
+    <string name="widget_empty">Tap to choose your location</string>
+    <string name="sample_place" translatable="false">Cleveland, OH</string>
+    <string name="sample_temperature" translatable="false">72°F</string>
+    <string name="sample_conditions" translatable="false">Sunny</string>
+    <string name="sample_time" translatable="false">Mon 9:00 AM</string>
+    <string name="alerts">Rain and snow alerts</string>
+    <string name="alerts_switch">Tell me when rain or snow is coming</string>
+    <string name="alerts_note">Checks the next 6 hours, about every 30 minutes. Do not rely on this for dangerous weather.</string>
+    <string name="alerts_blocked">Your phone is blocking notifications from My Weather. You can allow them in Settings, under Apps, My Weather, Notifications.</string>
+    <string name="freezing_rain">freezing rain</string>
+    <string name="sleet">sleet</string>
+    <string name="snow">snow</string>
+    <string name="thunderstorms">thunderstorms</string>
+    <string name="rain">rain</string>
+    <string name="kind_and_kind">%1$s and %2$s</string>
+    <string name="alert_likely">%1$s likely around %2$s</string>
+    <string name="alert_possible">%1$s possible around %2$s</string>
+    <string name="alert_likely_now">%1$s likely now</string>
+    <string name="alert_possible_now">%1$s possible now</string>
+    <string name="alert_text">%1$d%% chance in %2$s. %3$s, %4$d°F.</string>
+    <string name="use_location">Use my location</string>
+    <string name="finding_location">Finding your location…</string>
+    <string name="location_not_allowed">My Weather is not allowed to use your location. You can type a ZIP code, or allow it in Settings, under Apps, My Weather, Permissions.</string>
+    <string name="location_off">Location is turned off on your phone. Turn it on and try again, or type a ZIP code.</string>
+    <string name="location_not_found">Your phone could not find its location. Try again, or type a ZIP code.</string>
+    <string name="outside_area">My Weather only covers the United States.</string>
+</resources>

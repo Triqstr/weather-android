@@ -1,14 +1,53 @@
-# Weather for Android
+# My Weather for Android
 
 An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.
-Forecasts come from the National Weather Service (api.weather.gov).
+It needs Android 10 or newer.
 
-**Status:** just started. There is no app to install yet.
+**Version 1.0.0.** There is no ready-made download yet, but you can build it yourself.
 
-## Planned for the first version
+## What it does
 
-1. Current temperature, with hourly and daily forecasts
-2. Location from the phone's GPS or a ZIP code
-3. Home screen widget showing the temperature
-4. Rain and snow notifications
+- Current temperature for a ZIP code
+- Hourly and daily forecasts
+- Saved weather, shown right away and without internet
+- Location from the phone
+- Home screen widget showing the temperature
+- Rain and snow notifications
+
+## Where the weather comes from
+
+1. A National Weather Service station within 5 miles, if its reading is recent.
+2. Otherwise an estimate for your area from Open-Meteo.
+3. If that is down, the National Weather Service forecast for this hour.
+
+ZIP codes are looked up at zippopotam.us. The app sends your ZIP code there, and
+its map position to the two weather services. It has no ads, accounts or tracking.
+The **Use my location** button asks for your approximate location only when you tap it,
+rounds it to about half a mile, and sends it only to the weather services. The widget and
+alerts then stay with that spot until you choose another. The button needs Android 11 or newer.
+
+Your ZIP code or spot, and the last weather, are saved on your phone.
+
+The widget updates about every 30 minutes and shows the time of its reading.
+Android may wait longer to save battery.
+
+Alerts are off until you turn them on in the app. They look 6 hours ahead for at least a
+40% chance of rain or snow, and announce each kind once in 12 hours. They can be late,
+so do not rely on them for dangerous weather.
+
+The hourly and daily forecasts always come from the National Weather Service.
+
+## Build and test
+
+You need Java 21 and the Android SDK. Set `JAVA_HOME` to the Java 21 folder, and
+put the SDK folder in a file named `local.properties`, like this:
+`sdk.dir=/home/you/Android/Sdk`
+
+| To do this | Run |
+|---|---|
+| Run the tests | `./gradlew testDebugUnitTest` |
+| Build the app | `./gradlew assembleDebug` |
+| Put it on a phone connected by USB | `./gradlew installDebug` |
+
+The tests are in `app/src/test`. Each one is named in plain English.
