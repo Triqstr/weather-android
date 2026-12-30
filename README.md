@@ -4,16 +4,16 @@ An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.
 It needs Android 10 or newer.
 
-**Status:** early work. It shows the current weather and the forecast for a ZIP code.
+**Version 1.0.0.** There is no ready-made download yet, but you can build it yourself.
 
-## Planned for the first version
+## What it does
 
-- [x] Current temperature for a ZIP code
-- [x] Hourly and daily forecasts
-- [x] Saved weather, shown right away and without internet
-- [x] Location from the phone
-- [x] Home screen widget showing the temperature
-- [x] Rain and snow notifications
+- Current temperature for a ZIP code
+- Hourly and daily forecasts
+- Saved weather, shown right away and without internet
+- Location from the phone
+- Home screen widget showing the temperature
+- Rain and snow notifications
 
 ## Where the weather comes from
 
