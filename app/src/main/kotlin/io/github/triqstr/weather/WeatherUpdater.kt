@@ -5,15 +5,16 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 
-/** Remembers which ZIP code the person chose. It is empty until they choose one. */
-interface ZipSetting {
-    var zip: String
+/** Remembers the ZIP code or map position the person chose. It is empty until they choose one. */
+interface SpotSetting {
+    var spot: String
 }
 
-class PhoneZipSetting(context: Context) : ZipSetting {
+class PhoneSpotSetting(context: Context) : SpotSetting {
+    // This was only a ZIP code at first, and the saved name is still "zip".
     private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    override var zip: String
+    override var spot: String
         get() = settings.getString("zip", "").orEmpty()
         set(value) = settings.edit().putString("zip", value).apply()
 }
@@ -22,17 +23,17 @@ class PhoneZipSetting(context: Context) : ZipSetting {
 class WeatherUpdater(
     private val service: WeatherService,
     private val store: WeatherStore,
-    private val setting: ZipSetting,
+    private val setting: SpotSetting,
     private val now: () -> Instant = Instant::now,
 ) {
-    /** The last weather for the chosen ZIP code, or null if there is none. */
-    fun saved(): SavedWeather? = store.load()?.takeIf { it.zip == setting.zip }
+    /** The last weather for the chosen spot, or null if there is none. */
+    fun saved(): SavedWeather? = store.load()?.takeIf { it.spot == setting.spot }
 
-    /** Gets the weather for a ZIP code the person chose, and remembers that choice. */
-    fun choose(zip: String): SavedWeather {
-        val new = download(zip)
+    /** Gets the weather for a spot the person chose, and remembers that choice. */
+    fun choose(spot: String): SavedWeather {
+        val new = download(spot)
         synchronized(LOCK) {
-            setting.zip = zip
+            setting.spot = spot
             save(new)
         }
         return new
@@ -40,18 +41,18 @@ class WeatherUpdater(
 
     /** Gets new weather in the background, unless the saved weather is recent. */
     fun refresh() {
-        val zip = setting.zip
-        if (zip.isEmpty() || saved()?.needsRefresh(now()) == false) return
-        val new = download(zip)
+        val spot = setting.spot
+        if (spot.isEmpty() || saved()?.needsRefresh(now()) == false) return
+        val new = download(spot)
         synchronized(LOCK) {
-            // The person may have chosen another ZIP code during the download.
-            if (setting.zip == zip) save(new)
+            // The person may have chosen another spot during the download.
+            if (setting.spot == spot) save(new)
         }
     }
 
-    private fun download(zip: String): SavedWeather {
-        val weather = keepTodaysHigh(service.weather(zip), store.load()?.weather)
-        return SavedWeather(zip, now(), weather)
+    private fun download(spot: String): SavedWeather {
+        val weather = keepTodaysHigh(service.weather(spot), store.load()?.weather)
+        return SavedWeather(spot, now(), weather)
     }
 
     private fun save(new: SavedWeather) {
@@ -68,7 +69,7 @@ class WeatherUpdater(
         fun on(context: Context) = WeatherUpdater(
             WeatherService(::downloadJson),
             WeatherStore(File(context.filesDir, "weather.json")),
-            PhoneZipSetting(context),
+            PhoneSpotSetting(context),
         )
     }
 }

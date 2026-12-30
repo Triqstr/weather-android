@@ -44,8 +44,8 @@ class SavedWeatherTest {
     fun `saving again replaces the old weather`() {
         val store = WeatherStore(File(folder.root, "weather.json"))
         store.save(saved)
-        store.save(saved.copy(zip = "02108"))
-        assertEquals("02108", store.load()!!.zip)
+        store.save(saved.copy(spot = "02108"))
+        assertEquals("02108", store.load()!!.spot)
     }
 
     @Test

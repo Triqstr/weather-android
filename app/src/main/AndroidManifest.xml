@@ -11,6 +11,10 @@
     <!-- Needed for the alerts. Android asks the person when they turn alerts on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Needed for the Use my location button. The approximate location is enough for weather,
+         and it is only read when the person taps the button. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

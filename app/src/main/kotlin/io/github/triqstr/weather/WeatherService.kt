@@ -17,11 +17,13 @@ class NotFoundException(url: String) : IOException("Not found: $url")
 
 class UnknownZipException(zip: String) : IOException("Unknown ZIP code: $zip")
 
+class OutsideAreaException : IOException("The National Weather Service does not cover this place")
+
 /** The forecasts are empty if they could not be downloaded. */
 data class Weather(val place: Place, val reading: Reading, val hours: List<Hour>, val days: List<Day>)
 
 /**
- * Finds the current weather and the forecast for a ZIP code.
+ * Finds the current weather and the forecast for a ZIP code or a map position. See Spot.kt.
  *
  * [download] fetches a web address and returns its JSON. The tests pass in a fake one.
  */
@@ -29,12 +31,24 @@ class WeatherService(
     private val download: (String) -> JSONObject,
     private val now: () -> Instant = Instant::now,
 ) {
-    fun weather(zip: String): Weather {
-        val place = findPlace(zip)
-        // weather.gov answers with the addresses of the forecasts and stations for this spot.
-        val links = attempt {
-            download("https://api.weather.gov/points/${coordinate(place.latitude)},${coordinate(place.longitude)}")
-                .getJSONObject("properties")
+    fun weather(spot: String): Weather {
+        val position = positionIn(spot)
+        val place: Place
+        val links: JSONObject?
+        if (position == null) {
+            place = findPlace(spot)
+            links = attempt { linksFor(place.latitude, place.longitude) }
+        } else {
+            links = try {
+                linksFor(position.latitude, position.longitude)
+            } catch (e: NotFoundException) {
+                throw OutsideAreaException()
+            } catch (e: IOException) {
+                null
+            } catch (e: JSONException) {
+                null
+            }
+            place = Place(nearestTown(links) ?: "Your location", position.latitude, position.longitude)
         }
         val hours = links?.let { attempt { hourlyForecast(it.getString("forecastHourly")) } }.orEmpty()
         val halfDays = links?.let { attempt { dailyForecast(it.getString("forecast")) } }.orEmpty()
@@ -45,6 +59,16 @@ class WeatherService(
             hours = nextHours,
             days = joinIntoDays(halfDays),
         )
+    }
+
+    /** weather.gov answers with the addresses of the forecasts and stations for this position. */
+    private fun linksFor(latitude: Double, longitude: Double): JSONObject =
+        download("https://api.weather.gov/points/${coordinate(latitude)},${coordinate(longitude)}")
+            .getJSONObject("properties")
+
+    private fun nearestTown(links: JSONObject?): String? {
+        val town = links?.optJSONObject("relativeLocation")?.optJSONObject("properties") ?: return null
+        return attempt { "Near " + town.getString("city") + ", " + town.getString("state") }
     }
 
     private fun findPlace(zip: String): Place {

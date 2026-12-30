@@ -16,7 +16,7 @@ import java.time.ZoneId
 const val REFRESH_AFTER_MINUTES = 10L
 
 /** The last weather that was downloaded, kept so it can be shown right away or without internet. */
-data class SavedWeather(val zip: String, val savedAt: Instant, val weather: Weather) {
+data class SavedWeather(val spot: String, val savedAt: Instant, val weather: Weather) {
 
     fun needsRefresh(now: Instant): Boolean =
         savedAt > now || Duration.between(savedAt, now).toMinutes() >= REFRESH_AFTER_MINUTES
@@ -72,7 +72,7 @@ class WeatherStore(private val file: File) {
 private fun write(saved: SavedWeather): JSONObject {
     val (place, reading, hours, days) = saved.weather
     return JSONObject()
-        .put("zip", saved.zip)
+        .put("spot", saved.spot)
         .put("savedAt", saved.savedAt.toString())
         .put("place", JSONObject()
             .put("name", place.name)
@@ -120,7 +120,7 @@ private fun readSaved(o: JSONObject): SavedWeather {
     val place = o.getJSONObject("place")
     val reading = o.getJSONObject("reading")
     return SavedWeather(
-        zip = o.getString("zip"),
+        spot = o.getString("spot"),
         savedAt = Instant.parse(o.getString("savedAt")),
         weather = Weather(
             place = Place(place.getString("name"), place.getDouble("latitude"), place.getDouble("longitude")),

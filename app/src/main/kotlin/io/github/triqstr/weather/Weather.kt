@@ -42,8 +42,6 @@ data class Reading(
     fun ageMinutes(now: Instant): Long = Duration.between(time, now).toMinutes()
 }
 
-fun isValidZip(text: String) = Regex("[0-9]{5}").matches(text)
-
 fun celsiusToFahrenheit(c: Double) = c * 9 / 5 + 32
 
 /** "5 to 10 mph" becomes 10.0 */

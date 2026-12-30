@@ -19,8 +19,8 @@ class WeatherUpdaterTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val setting = object : ZipSetting {
-        override var zip = ""
+    private val setting = object : SpotSetting {
+        override var spot = ""
     }
     private var now = Instant.parse("2026-01-15T18:00:00Z")
     private var temperature = 40
@@ -56,7 +56,7 @@ class WeatherUpdaterTest {
     @Test
     fun `choosing a ZIP code remembers it and saves its weather`() {
         updater.choose("44114")
-        assertEquals("44114", setting.zip)
+        assertEquals("44114", setting.spot)
         assertEquals("Town 44114, OH", updater.saved()!!.weather.place.name)
     }
 
@@ -65,7 +65,7 @@ class WeatherUpdaterTest {
         updater.choose("44114")
         online = false
         assertThrows(IOException::class.java) { updater.choose("02108") }
-        assertEquals("44114", setting.zip)
+        assertEquals("44114", setting.spot)
         assertEquals(40, savedTemperature())
     }
 

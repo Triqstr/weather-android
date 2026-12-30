@@ -11,7 +11,7 @@ It needs Android 10 or newer.
 - [x] Current temperature for a ZIP code
 - [x] Hourly and daily forecasts
 - [x] Saved weather, shown right away and without internet
-- [ ] Location from the phone's GPS
+- [x] Location from the phone
 - [x] Home screen widget showing the temperature
 - [x] Rain and snow notifications
 
@@ -23,7 +23,11 @@ It needs Android 10 or newer.
 
 ZIP codes are looked up at zippopotam.us. The app sends your ZIP code there, and
 its map position to the two weather services. It has no ads, accounts or tracking.
-Your ZIP code and the last weather are also saved on your phone.
+The **Use my location** button asks for your approximate location only when you tap it,
+rounds it to about half a mile, and sends it only to the weather services. The widget and
+alerts then stay with that spot until you choose another. The button needs Android 11 or newer.
+
+Your ZIP code or spot, and the last weather, are saved on your phone.
 
 The widget updates about every 30 minutes and shows the time of its reading.
 Android may wait longer to save battery.
