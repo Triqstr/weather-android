@@ -6,7 +6,6 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.DateTimeException
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -18,10 +17,11 @@ class NotFoundException(url: String) : IOException("Not found: $url")
 
 class UnknownZipException(zip: String) : IOException("Unknown ZIP code: $zip")
 
-data class CurrentWeather(val place: Place, val reading: Reading)
+/** The forecasts are empty if they could not be downloaded. */
+data class Weather(val place: Place, val reading: Reading, val hours: List<Hour>, val days: List<Day>)
 
 /**
- * Finds the current weather for a ZIP code.
+ * Finds the current weather and the forecast for a ZIP code.
  *
  * [download] fetches a web address and returns its JSON. The tests pass in a fake one.
  */
@@ -29,9 +29,22 @@ class WeatherService(
     private val download: (String) -> JSONObject,
     private val now: () -> Instant = Instant::now,
 ) {
-    fun currentWeather(zip: String): CurrentWeather {
+    fun weather(zip: String): Weather {
         val place = findPlace(zip)
-        return CurrentWeather(place, currentReading(place))
+        // weather.gov answers with the addresses of the forecasts and stations for this spot.
+        val links = attempt {
+            download("https://api.weather.gov/points/${coordinate(place.latitude)},${coordinate(place.longitude)}")
+                .getJSONObject("properties")
+        }
+        val hours = links?.let { attempt { hourlyForecast(it.getString("forecastHourly")) } }.orEmpty()
+        val halfDays = links?.let { attempt { dailyForecast(it.getString("forecast")) } }.orEmpty()
+        val nextHours = nextHours(hours, now())
+        return Weather(
+            place = place,
+            reading = currentReading(place, links, nextHours.firstOrNull()),
+            hours = nextHours,
+            days = joinIntoDays(halfDays),
+        )
     }
 
     private fun findPlace(zip: String): Place {
@@ -54,19 +67,15 @@ class WeatherService(
      * 2. Otherwise an estimate for the exact spot: Open-Meteo, then the NWS hourly forecast.
      * 3. Otherwise any nearby station with a reading less than 3 hours old.
      */
-    private fun currentReading(place: Place): Reading {
-        val points = attempt {
-            download("https://api.weather.gov/points/${coordinate(place.latitude)},${coordinate(place.longitude)}")
-                .getJSONObject("properties")
-        }
-        val stations = points?.let { attempt { stationsNear(place, it.getString("observationStations")) } }.orEmpty()
+    private fun currentReading(place: Place, links: JSONObject?, thisHour: Hour?): Reading {
+        val stations = links?.let { attempt { stationsNear(place, it.getString("observationStations")) } }.orEmpty()
 
         val nearest = stations.firstOrNull()?.takeIf { it.miles <= CLOSE_MILES }
         val nearestReading = nearest?.let { attempt { stationReading(it) } }
         if (nearestReading != null && nearestReading.ageMinutes(now()) <= FRESH_MINUTES) return nearestReading
 
         return attempt { openMeteoReading(place) }
-            ?: points?.let { attempt { hourlyForecastReading(it.getString("forecastHourly")) } }
+            ?: thisHour?.let(::readingFrom)
             ?: stations.take(3).firstNotNullOfOrNull { station ->
                 attempt { stationReading(station) }?.takeIf { it.ageMinutes(now()) <= OLDEST_MINUTES }
             }
@@ -123,21 +132,43 @@ class WeatherService(
         )
     }
 
-    private fun hourlyForecastReading(url: String): Reading {
-        val hours = download(url).getJSONObject("properties").getJSONArray("periods")
-        val hour = (0 until hours.length()).map(hours::getJSONObject).first {
-            OffsetDateTime.parse(it.getString("startTime")).toInstant().plus(Duration.ofHours(1)) > now()
-        }
-        val temp = hour.getDouble("temperature")
-        return Reading(
-            tempF = if (hour.optString("temperatureUnit", "F") == "F") temp else celsiusToFahrenheit(temp),
-            conditions = hour.text("shortForecast"),
-            windMph = highestWindMph(hour.text("windSpeed")),
-            humidity = hour.measurement("relativeHumidity"),
-            time = OffsetDateTime.parse(hour.getString("startTime")).toInstant(),
-            source = "National Weather Service forecast for this hour",
+    private fun hourlyForecast(url: String): List<Hour> = periods(url) {
+        Hour(
+            start = OffsetDateTime.parse(it.getString("startTime")),
+            tempF = it.forecastTempF(),
+            conditions = it.text("shortForecast"),
+            chanceOfRainOrSnow = it.chanceOfRainOrSnow(),
+            windMph = highestWindMph(it.text("windSpeed")),
+            humidity = it.measurement("relativeHumidity"),
         )
     }
+
+    private fun dailyForecast(url: String): List<HalfDay> = periods(url) {
+        HalfDay(
+            name = it.getString("name"),
+            start = OffsetDateTime.parse(it.getString("startTime")),
+            isDaytime = it.getBoolean("isDaytime"),
+            tempF = it.forecastTempF(),
+            conditions = it.text("shortForecast"),
+            chanceOfRainOrSnow = it.chanceOfRainOrSnow(),
+            fullText = it.text("detailedForecast"),
+        )
+    }
+
+    /** Reads every period in a forecast, skipping any that are damaged. */
+    private fun <T> periods(url: String, read: (JSONObject) -> T): List<T> {
+        val periods = download(url).getJSONObject("properties").getJSONArray("periods")
+        return (0 until periods.length()).mapNotNull { i -> attempt { read(periods.getJSONObject(i)) } }
+    }
+
+    private fun readingFrom(hour: Hour) = Reading(
+        tempF = hour.tempF,
+        conditions = hour.conditions,
+        windMph = hour.windMph,
+        humidity = hour.humidity,
+        time = hour.start.toInstant(),
+        source = "National Weather Service forecast for this hour",
+    )
 }
 
 /** Returns null if one source fails, so that the next one can be tried. */
@@ -148,8 +179,6 @@ private fun <T> attempt(block: () -> T): T? = try {
 } catch (e: JSONException) {
     null
 } catch (e: DateTimeException) {
-    null
-} catch (e: NoSuchElementException) {
     null
 }
 
@@ -163,3 +192,10 @@ private fun JSONObject.text(key: String): String = if (isNull(key)) "" else getS
 
 /** NWS measurements look like {"value": 12.3} and the value is often null. */
 private fun JSONObject.measurement(key: String): Double? = optJSONObject(key)?.number("value")
+
+private fun JSONObject.forecastTempF(): Double {
+    val temp = getDouble("temperature")
+    return if (optString("temperatureUnit", "F") == "F") temp else celsiusToFahrenheit(temp)
+}
+
+private fun JSONObject.chanceOfRainOrSnow(): Int = measurement("probabilityOfPrecipitation")?.toInt() ?: 0

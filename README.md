@@ -4,12 +4,12 @@ An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.
 It needs Android 10 or newer.
 
-**Status:** early work. It shows the current weather for a ZIP code.
+**Status:** early work. It shows the current weather and the forecast for a ZIP code.
 
 ## Planned for the first version
 
 - [x] Current temperature for a ZIP code
-- [ ] Hourly and daily forecasts
+- [x] Hourly and daily forecasts
 - [ ] Location from the phone's GPS
 - [ ] Home screen widget showing the temperature
 - [ ] Rain and snow notifications
@@ -22,6 +22,8 @@ It needs Android 10 or newer.
 
 ZIP codes are looked up at zippopotam.us. The app sends your ZIP code there, and
 its map position to the two weather services. It has no ads, accounts or tracking.
+
+The hourly and daily forecasts always come from the National Weather Service.
 
 ## Build and test
 
