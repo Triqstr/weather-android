@@ -186,7 +186,7 @@ private fun <T> attempt(block: () -> T): T? = try {
 private fun coordinate(value: Double): String =
     BigDecimal(value).setScale(4, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
 
-private fun JSONObject.number(key: String): Double? = if (isNull(key)) null else getDouble(key)
+internal fun JSONObject.number(key: String): Double? = if (isNull(key)) null else getDouble(key)
 
 private fun JSONObject.text(key: String): String = if (isNull(key)) "" else getString(key)
 
