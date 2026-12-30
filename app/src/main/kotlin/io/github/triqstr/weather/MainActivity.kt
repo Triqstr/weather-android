@@ -12,7 +12,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -24,9 +23,8 @@ import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
     private val background = Executors.newSingleThreadExecutor()
-    private val service = WeatherService(::downloadJson)
-    private val store by lazy { WeatherStore(File(filesDir, "weather.json")) }
-    private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    private val updater by lazy { WeatherUpdater.on(this) }
+    private val setting by lazy { PhoneZipSetting(this) }
 
     private val zipBox by lazy { findViewById<EditText>(R.id.zip) }
     private val button by lazy { findViewById<Button>(R.id.show_weather) }
@@ -40,29 +38,32 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.main)
-        if (savedInstanceState == null) zipBox.setText(savedZip())
+        if (savedInstanceState == null) zipBox.setText(setting.zip)
         button.setOnClickListener { useTypedZip() }
         zipBox.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_DONE) useTypedZip()
             action == EditorInfo.IME_ACTION_DONE
         }
-        store.load()?.takeIf { it.zip == savedZip() }?.let(::show)
     }
 
     /** Opening the app, or coming back to it later, gets new weather if the saved weather is old. */
     override fun onStart() {
         super.onStart()
-        val zip = savedZip()
+        if (loading) return
+        // The widget may have saved newer weather since the app was last open.
+        val saved = updater.saved()
+        if (saved != null && saved != shown) {
+            status.visibility = View.GONE
+            show(saved)
+        }
         val old = shown?.needsRefresh(Instant.now()) ?: true
-        if (zip.isNotEmpty() && old && !loading) load(zip)
+        if (setting.zip.isNotEmpty() && old) load(setting.zip)
     }
 
     override fun onDestroy() {
         background.shutdownNow()
         super.onDestroy()
     }
-
-    private fun savedZip() = settings.getString("zip", "").orEmpty()
 
     private fun useTypedZip() {
         if (loading) return
@@ -81,18 +82,13 @@ class MainActivity : Activity() {
         button.isEnabled = false
         showStatus(getString(R.string.loading))
         background.execute {
-            val result = runCatching {
-                val weather = keepTodaysHigh(service.weather(zip), store.load()?.weather)
-                SavedWeather(zip, Instant.now(), weather)
-            }
-            // If the phone cannot save it, the new weather is still shown.
-            result.onSuccess { runCatching { store.save(it) } }
+            val result = runCatching { updater.choose(zip) }
+            if (result.isSuccess) WeatherWidget.draw(this)
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 loading = false
                 button.isEnabled = true
                 result.onSuccess {
-                    settings.edit().putString("zip", zip).apply()
                     status.visibility = View.GONE
                     show(it)
                 }.onFailure { showStatus(messageFor(it, zip)) }

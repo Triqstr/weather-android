@@ -28,4 +28,10 @@
     <string name="low">Low %1$s</string>
     <string name="open">Open</string>
     <string name="closed">Closed</string>
+    <string name="widget_description">The current temperature where you are</string>
+    <string name="widget_empty">Tap to set your ZIP code</string>
+    <string name="sample_place" translatable="false">Cleveland, OH</string>
+    <string name="sample_temperature" translatable="false">72°F</string>
+    <string name="sample_conditions" translatable="false">Sunny</string>
+    <string name="sample_time" translatable="false">Mon 9:00 AM</string>
 </resources>
