@@ -1,6 +1,7 @@
 package io.github.triqstr.weather
 
 import android.Manifest
+import android.annotation.TargetApi
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
@@ -24,20 +25,23 @@ import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 private const val ASK_NOTIFICATIONS = 1
+private const val ASK_LOCATION = 2
 
 class MainActivity : Activity() {
     private val background = Executors.newSingleThreadExecutor()
     private val updater by lazy { WeatherUpdater.on(this) }
-    private val setting by lazy { PhoneZipSetting(this) }
+    private val setting by lazy { PhoneSpotSetting(this) }
 
     private val notifier by lazy { RainNotifier(this) }
 
     private val alertSwitch by lazy { findViewById<Switch>(R.id.alerts) }
     private val zipBox by lazy { findViewById<EditText>(R.id.zip) }
     private val button by lazy { findViewById<Button>(R.id.show_weather) }
+    private val locationButton by lazy { findViewById<Button>(R.id.use_location) }
     private val status by lazy { findViewById<TextView>(R.id.status) }
     private val weather by lazy { findViewById<View>(R.id.weather) }
 
+    private var finder: LocationFinder? = null
     private var loading = false
     private var shown: SavedWeather? = null
     private val openDays = mutableSetOf<LocalDate>()
@@ -45,11 +49,17 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.main)
-        if (savedInstanceState == null) zipBox.setText(setting.zip)
+        if (savedInstanceState == null) showChosenZip()
         button.setOnClickListener { useTypedZip() }
         zipBox.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_DONE) useTypedZip()
             action == EditorInfo.IME_ACTION_DONE
+        }
+        // Android 10 has no simple way to ask for the location once, so the button is left out there.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            locationButton.setOnClickListener { useMyLocation() }
+        } else {
+            locationButton.visibility = View.GONE
         }
         alertSwitch.setOnClickListener { alertSwitchTapped() }
     }
@@ -67,7 +77,7 @@ class MainActivity : Activity() {
             show(saved)
         }
         val old = shown?.needsRefresh(Instant.now()) ?: true
-        if (setting.zip.isNotEmpty() && old) load(setting.zip)
+        if (setting.spot.isNotEmpty() && old) load(setting.spot)
     }
 
     private fun alertSwitchTapped() {
@@ -83,7 +93,12 @@ class MainActivity : Activity() {
     /** Runs after the person answers Android's question about notifications. */
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
-        if (code == ASK_NOTIFICATIONS) useAlerts(true)
+        when (code) {
+            ASK_NOTIFICATIONS -> useAlerts(true)
+            ASK_LOCATION -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                if (LocationFinder(this).allowed) useMyLocation() else showStatus(getString(R.string.location_not_allowed))
+            }
+        }
     }
 
     private fun useAlerts(on: Boolean) {
@@ -101,6 +116,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         background.shutdownNow()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) finder?.stop()
         super.onDestroy()
     }
 
@@ -111,32 +127,63 @@ class MainActivity : Activity() {
             showStatus(getString(R.string.zip_needed))
             return
         }
-        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(zipBox.windowToken, 0)
-        zipBox.clearFocus()
         load(zip)
     }
 
-    private fun load(zip: String) {
-        loading = true
-        button.isEnabled = false
+    /** The box is empty when the weather is for the phone's location. */
+    private fun showChosenZip() = zipBox.setText(setting.spot.takeIf(::isValidZip).orEmpty())
+
+    @TargetApi(Build.VERSION_CODES.R)
+    private fun useMyLocation() {
+        if (loading) return
+        val finder = LocationFinder(this).also { finder = it }
+        if (!finder.allowed) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), ASK_LOCATION)
+            return
+        }
+        if (!finder.turnedOn) {
+            showStatus(getString(R.string.location_off))
+            return
+        }
+        setLoading(true)
+        showStatus(getString(R.string.finding_location))
+        finder.find { location ->
+            if (isDestroyed) return@find
+            setLoading(false)
+            if (location == null) showStatus(getString(R.string.location_not_found))
+            else load(spotAt(location.latitude, location.longitude))
+        }
+    }
+
+    private fun setLoading(on: Boolean) {
+        loading = on
+        button.isEnabled = !on
+        locationButton.isEnabled = !on
+    }
+
+    private fun load(spot: String) {
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(zipBox.windowToken, 0)
+        zipBox.clearFocus()
+        setLoading(true)
         showStatus(getString(R.string.loading))
         background.execute {
-            val result = runCatching { updater.choose(zip) }
+            val result = runCatching { updater.choose(spot) }
             if (result.isSuccess) WeatherWidget.draw(this)
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                loading = false
-                button.isEnabled = true
+                setLoading(false)
                 result.onSuccess {
                     status.visibility = View.GONE
+                    showChosenZip()
                     show(it)
-                }.onFailure { showStatus(messageFor(it, zip)) }
+                }.onFailure { showStatus(messageFor(it, spot)) }
             }
         }
     }
 
-    private fun messageFor(problem: Throwable, zip: String): String = when (problem) {
-        is UnknownZipException -> getString(R.string.unknown_zip, zip)
+    private fun messageFor(problem: Throwable, spot: String): String = when (problem) {
+        is UnknownZipException -> getString(R.string.unknown_zip, spot)
+        is OutsideAreaException -> getString(R.string.outside_area)
         is IOException -> shown?.let {
             getString(R.string.no_connection_saved, it.weather.place.name, timeText(it.savedAt))
         } ?: getString(R.string.no_connection)

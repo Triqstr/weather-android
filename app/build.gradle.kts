@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.triqstr.weather"
         minSdk = 29      // Android 10
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "1.0.0"
     }
 }
 

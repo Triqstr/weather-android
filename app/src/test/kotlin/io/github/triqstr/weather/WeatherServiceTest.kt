@@ -30,6 +30,7 @@ class WeatherServiceTest {
         {"name": "Tonight", "startTime": "2026-01-15T18:00:00-05:00", "isDaytime": false, "temperature": 28,
          "temperatureUnit": "F", "shortForecast": "Cloudy", "detailedForecast": "Cloudy and cold.",
          "probabilityOfPrecipitation": {"value": null}}]}}"""
+    private var outsideUnitedStates = false
     private var stationLatitude = 41.51 // less than a mile away
 
     private fun station(celsius: String, time: String) = """{"properties": {"timestamp": "$time",
@@ -39,7 +40,9 @@ class WeatherServiceTest {
     private fun fakeDownload(url: String): JSONObject {
         val answer = when {
             "zippopotam" in url -> zipAnswer
-            "/points/41.5,-81.7" in url -> """{"properties": {"observationStations": "https://x/station-list",
+            "/points/" in url && outsideUnitedStates -> throw NotFoundException(url)
+            "/points/41.5,-81.7" in url -> """{"properties": {"relativeLocation": {"properties": {"city": "Lakeside", "state": "OH"}},
+                "observationStations": "https://x/station-list",
                 "forecastHourly": "https://x/hourly", "forecast": "https://x/daily"}}"""
             "/station-list" in url -> """{"features": [{"geometry": {"coordinates": [-81.7, $stationLatitude]},
                 "properties": {"stationIdentifier": "KTST", "name": "Test Airport"}}]}"""
@@ -51,6 +54,8 @@ class WeatherServiceTest {
         }
         return JSONObject(answer ?: throw IOException("down"))
     }
+
+    private fun weatherAtMyLocation() = WeatherService(::fakeDownload) { now }.weather("41.50,-81.70")
 
     private fun weather() = WeatherService(::fakeDownload) { now }.weather("44114")
 
@@ -149,5 +154,20 @@ class WeatherServiceTest {
         assertEquals(32.0, weather.reading.tempF, 0.01)
         assertTrue(weather.hours.isEmpty())
         assertTrue(weather.days.isEmpty())
+    }
+
+    @Test
+    fun `my location is named after the nearest town`() {
+        zipAnswer = null // not needed for a location
+        val weather = weatherAtMyLocation()
+        assertEquals("Near Lakeside, OH", weather.place.name)
+        assertEquals(32.0, weather.reading.tempF, 0.01)
+        assertEquals(1, weather.days.size)
+    }
+
+    @Test
+    fun `a location outside the United States is explained`() {
+        outsideUnitedStates = true
+        assertThrows(OutsideAreaException::class.java) { weatherAtMyLocation() }
     }
 }

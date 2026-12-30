@@ -4,16 +4,16 @@ An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.
 It needs Android 10 or newer.
 
-**Status:** early work. It shows the current weather and the forecast for a ZIP code.
+**Version 1.0.0.** There is no ready-made download yet, but you can build it yourself.
 
-## Planned for the first version
+## What it does
 
-- [x] Current temperature for a ZIP code
-- [x] Hourly and daily forecasts
-- [x] Saved weather, shown right away and without internet
-- [ ] Location from the phone's GPS
-- [x] Home screen widget showing the temperature
-- [x] Rain and snow notifications
+- Current temperature for a ZIP code
+- Hourly and daily forecasts
+- Saved weather, shown right away and without internet
+- Location from the phone
+- Home screen widget showing the temperature
+- Rain and snow notifications
 
 ## Where the weather comes from
 
@@ -23,7 +23,11 @@ It needs Android 10 or newer.
 
 ZIP codes are looked up at zippopotam.us. The app sends your ZIP code there, and
 its map position to the two weather services. It has no ads, accounts or tracking.
-Your ZIP code and the last weather are also saved on your phone.
+The **Use my location** button asks for your approximate location only when you tap it,
+rounds it to about half a mile, and sends it only to the weather services. The widget and
+alerts then stay with that spot until you choose another. The button needs Android 11 or newer.
+
+Your ZIP code or spot, and the last weather, are saved on your phone.
 
 The widget updates about every 30 minutes and shows the time of its reading.
 Android may wait longer to save battery.

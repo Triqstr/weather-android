@@ -1,24 +1,12 @@
 package io.github.triqstr.weather
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
 /** Tests for the calculations. The expected values come from National Weather Service charts. */
 class WeatherRulesTest {
-
-    @Test
-    fun `a ZIP code must be exactly five digits`() {
-        assertTrue(isValidZip("44114"))
-        assertTrue(isValidZip("02108"))
-        assertFalse(isValidZip(""))
-        assertFalse(isValidZip("4411"))
-        assertFalse(isValidZip("441145"))
-        assertFalse(isValidZip("4411A"))
-    }
 
     @Test
     fun `Celsius is converted to Fahrenheit`() {

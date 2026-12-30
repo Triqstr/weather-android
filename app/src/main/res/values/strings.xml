@@ -29,7 +29,7 @@
     <string name="open">Open</string>
     <string name="closed">Closed</string>
     <string name="widget_description">The current temperature where you are</string>
-    <string name="widget_empty">Tap to set your ZIP code</string>
+    <string name="widget_empty">Tap to choose your location</string>
     <string name="sample_place" translatable="false">Cleveland, OH</string>
     <string name="sample_temperature" translatable="false">72°F</string>
     <string name="sample_conditions" translatable="false">Sunny</string>
@@ -49,4 +49,10 @@
     <string name="alert_likely_now">%1$s likely now</string>
     <string name="alert_possible_now">%1$s possible now</string>
     <string name="alert_text">%1$d%% chance in %2$s. %3$s, %4$d°F.</string>
+    <string name="use_location">Use my location</string>
+    <string name="finding_location">Finding your location…</string>
+    <string name="location_not_allowed">My Weather is not allowed to use your location. You can type a ZIP code, or allow it in Settings, under Apps, My Weather, Permissions.</string>
+    <string name="location_off">Location is turned off on your phone. Turn it on and try again, or type a ZIP code.</string>
+    <string name="location_not_found">Your phone could not find its location. Try again, or type a ZIP code.</string>
+    <string name="outside_area">My Weather only covers the United States.</string>
 </resources>

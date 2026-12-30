@@ -51,6 +51,19 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/use_location"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="4dp"
+            android:text="@string/use_location"
+            android:textAllCaps="false"
+            android:textColor="@color/accent"
+            android:textSize="18sp" />
+
         <TextView
             android:id="@+id/status"
             android:layout_width="match_parent"

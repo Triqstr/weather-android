@@ -32,16 +32,16 @@ class RainNotifier(private val context: Context) {
         val saved = WeatherUpdater.on(context).saved() ?: return
         val now = Instant.now()
         val alert = nextAlert(saved.weather.hours, now) { kind ->
-            settings.getLong(key(saved.zip, kind), 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+            settings.getLong(key(saved.spot, kind), 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
         } ?: return
 
         send(alert, saved.weather.place)
         val remember = settings.edit()
-        alert.kinds.forEach { remember.putLong(key(saved.zip, it), now.toEpochMilli()) }
+        alert.kinds.forEach { remember.putLong(key(saved.spot, it), now.toEpochMilli()) }
         remember.apply()
     }
 
-    private fun key(zip: String, kind: Precipitation) = "$zip ${kind.name}"
+    private fun key(spot: String, kind: Precipitation) = "$spot ${kind.name}"
 
     private fun send(alert: RainAlert, place: Place) {
         manager.createNotificationChannel(
