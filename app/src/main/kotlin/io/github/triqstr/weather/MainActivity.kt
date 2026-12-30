@@ -3,8 +3,8 @@ package io.github.triqstr.weather
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -12,20 +12,20 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.io.File
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
-private const val REFRESH_AFTER_MS = 10 * 60 * 1000L
-
 class MainActivity : Activity() {
     private val background = Executors.newSingleThreadExecutor()
     private val service = WeatherService(::downloadJson)
+    private val store by lazy { WeatherStore(File(filesDir, "weather.json")) }
     private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
 
     private val zipBox by lazy { findViewById<EditText>(R.id.zip) }
@@ -34,7 +34,7 @@ class MainActivity : Activity() {
     private val weather by lazy { findViewById<View>(R.id.weather) }
 
     private var loading = false
-    private var lastLoaded: Long? = null
+    private var shown: SavedWeather? = null
     private val openDays = mutableSetOf<LocalDate>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,14 +46,14 @@ class MainActivity : Activity() {
             if (action == EditorInfo.IME_ACTION_DONE) useTypedZip()
             action == EditorInfo.IME_ACTION_DONE
         }
+        store.load()?.takeIf { it.zip == savedZip() }?.let(::show)
     }
 
-    /** Opening the app, or coming back to it later, shows up-to-date weather. */
+    /** Opening the app, or coming back to it later, gets new weather if the saved weather is old. */
     override fun onStart() {
         super.onStart()
         val zip = savedZip()
-        val last = lastLoaded
-        val old = last == null || SystemClock.elapsedRealtime() - last > REFRESH_AFTER_MS
+        val old = shown?.needsRefresh(Instant.now()) ?: true
         if (zip.isNotEmpty() && old && !loading) load(zip)
     }
 
@@ -81,17 +81,20 @@ class MainActivity : Activity() {
         button.isEnabled = false
         showStatus(getString(R.string.loading))
         background.execute {
-            val result = runCatching { service.weather(zip) }
+            val result = runCatching {
+                val weather = keepTodaysHigh(service.weather(zip), store.load()?.weather)
+                SavedWeather(zip, Instant.now(), weather)
+            }
+            // If the phone cannot save it, the new weather is still shown.
+            result.onSuccess { runCatching { store.save(it) } }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 loading = false
                 button.isEnabled = true
                 result.onSuccess {
                     settings.edit().putString("zip", zip).apply()
-                    lastLoaded = SystemClock.elapsedRealtime()
-                    showWeather(it)
-                    showHours(it.hours)
-                    showDays(it.days)
+                    status.visibility = View.GONE
+                    show(it)
                 }.onFailure { showStatus(messageFor(it, zip)) }
             }
         }
@@ -99,13 +102,32 @@ class MainActivity : Activity() {
 
     private fun messageFor(problem: Throwable, zip: String): String = when (problem) {
         is UnknownZipException -> getString(R.string.unknown_zip, zip)
-        is IOException -> getString(R.string.no_connection)
+        is IOException -> shown?.let {
+            getString(R.string.no_connection_saved, it.weather.place.name, timeText(it.savedAt))
+        } ?: getString(R.string.no_connection)
         else -> getString(R.string.unexpected_problem)
     }
 
     private fun showStatus(message: String) {
         status.text = message
         status.visibility = View.VISIBLE
+    }
+
+    private fun show(saved: SavedWeather) {
+        shown = saved
+        val now = Instant.now()
+        val current = withoutThePast(saved.weather, now)
+        showWeather(current)
+        showHours(current.hours)
+        showDays(current.days, todayAt(saved.weather, now))
+    }
+
+    /** "5:45 PM", or "Tue, Dec 29, 5:45 PM" if it was not today. */
+    private fun timeText(time: Instant): String {
+        val millis = time.toEpochMilli()
+        val date = if (DateUtils.isToday(millis)) 0 else
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL
+        return DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_TIME or date)
     }
 
     private fun showWeather(current: Weather) {
@@ -115,7 +137,6 @@ class MainActivity : Activity() {
             reading.windMph?.let { getString(R.string.wind, it.roundToInt()) },
             reading.humidity?.let { getString(R.string.humidity, it.roundToInt()) },
         )
-        val time = DateFormat.getTimeFormat(this).format(Date.from(reading.time))
 
         findViewById<TextView>(R.id.place).text = current.place.name
         findViewById<TextView>(R.id.temperature).text =
@@ -125,8 +146,7 @@ class MainActivity : Activity() {
             visibility = if (reading.conditions.isBlank()) View.GONE else View.VISIBLE
         }
         findViewById<TextView>(R.id.details).text = details.joinToString("\n")
-        findViewById<TextView>(R.id.source).text = getString(R.string.source, reading.source, time)
-        status.visibility = View.GONE
+        findViewById<TextView>(R.id.source).text = getString(R.string.source, reading.source, timeText(reading.time))
         weather.visibility = View.VISIBLE
     }
 
@@ -148,13 +168,13 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.hours_missing).visibility = if (hours.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun showDays(days: List<Day>) {
+    private fun showDays(days: List<Day>, today: LocalDate) {
         val list = findViewById<LinearLayout>(R.id.days)
         list.removeAllViews()
-        days.forEachIndexed { i, day ->
+        for (day in days) {
             val item = layoutInflater.inflate(R.layout.day, list, false)
             val name = when {
-                i > 0 -> day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                day.date != today -> day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
                 day.highF == null -> getString(R.string.tonight)
                 else -> getString(R.string.today)
             }
