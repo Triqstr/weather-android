@@ -13,7 +13,7 @@ It needs Android 10 or newer.
 - [x] Saved weather, shown right away and without internet
 - [ ] Location from the phone's GPS
 - [x] Home screen widget showing the temperature
-- [ ] Rain and snow notifications
+- [x] Rain and snow notifications
 
 ## Where the weather comes from
 
@@ -27,6 +27,10 @@ Your ZIP code and the last weather are also saved on your phone.
 
 The widget updates about every 30 minutes and shows the time of its reading.
 Android may wait longer to save battery.
+
+Alerts are off until you turn them on in the app. They look 6 hours ahead for at least a
+40% chance of rain or snow, and announce each kind once in 12 hours. They can be late,
+so do not rely on them for dangerous weather.
 
 The hourly and daily forecasts always come from the National Weather Service.
 

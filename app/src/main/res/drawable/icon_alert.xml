@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A cloud with rain. Android draws notification icons in one color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7,15a4,4 0 0,1 -0.4,-7.98a5.5,5.5 0 0,1 10.6,-0.5A4.3,4.3 0 0,1 17.5,15z" />
+    <path
+        android:pathData="M8.5,17.5l-1,3M12.5,17.5l-1,3M16.5,17.5l-1,3"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

@@ -1,5 +1,6 @@
 package io.github.triqstr.weather
 
+import android.Manifest
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +12,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import java.io.IOException
 import java.time.Instant
@@ -21,11 +23,16 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
+private const val ASK_NOTIFICATIONS = 1
+
 class MainActivity : Activity() {
     private val background = Executors.newSingleThreadExecutor()
     private val updater by lazy { WeatherUpdater.on(this) }
     private val setting by lazy { PhoneZipSetting(this) }
 
+    private val notifier by lazy { RainNotifier(this) }
+
+    private val alertSwitch by lazy { findViewById<Switch>(R.id.alerts) }
     private val zipBox by lazy { findViewById<EditText>(R.id.zip) }
     private val button by lazy { findViewById<Button>(R.id.show_weather) }
     private val status by lazy { findViewById<TextView>(R.id.status) }
@@ -44,11 +51,14 @@ class MainActivity : Activity() {
             if (action == EditorInfo.IME_ACTION_DONE) useTypedZip()
             action == EditorInfo.IME_ACTION_DONE
         }
+        alertSwitch.setOnClickListener { alertSwitchTapped() }
     }
 
     /** Opening the app, or coming back to it later, gets new weather if the saved weather is old. */
     override fun onStart() {
         super.onStart()
+        BackgroundUpdates.startOrStop(this)
+        showAlertSwitch()
         if (loading) return
         // The widget may have saved newer weather since the app was last open.
         val saved = updater.saved()
@@ -58,6 +68,35 @@ class MainActivity : Activity() {
         }
         val old = shown?.needsRefresh(Instant.now()) ?: true
         if (setting.zip.isNotEmpty() && old) load(setting.zip)
+    }
+
+    private fun alertSwitchTapped() {
+        when {
+            !alertSwitch.isChecked -> useAlerts(false)
+            notifier.allowed -> useAlerts(true)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFICATIONS)
+            else -> useAlerts(true) // Older Android cannot ask, so showAlertSwitch explains what to do.
+        }
+    }
+
+    /** Runs after the person answers Android's question about notifications. */
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code == ASK_NOTIFICATIONS) useAlerts(true)
+    }
+
+    private fun useAlerts(on: Boolean) {
+        notifier.wanted = on
+        BackgroundUpdates.startOrStop(this)
+        showAlertSwitch()
+        background.execute { notifier.check() }
+    }
+
+    private fun showAlertSwitch() {
+        alertSwitch.isChecked = notifier.wanted && notifier.allowed
+        findViewById<View>(R.id.alerts_blocked).visibility =
+            if (notifier.wanted && !notifier.allowed) View.VISIBLE else View.GONE
     }
 
     override fun onDestroy() {

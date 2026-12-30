@@ -179,6 +179,41 @@
                 android:visibility="gone"
                 android:textColor="@color/text"
                 android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="36dp"
+                android:accessibilityHeading="true"
+                android:text="@string/alerts"
+                android:textColor="@color/text"
+                android:textSize="22sp" />
+
+            <Switch
+                android:id="@+id/alerts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:text="@string/alerts_switch"
+                android:textColor="@color/text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/alerts_note"
+                android:textColor="@color/quiet_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/alerts_blocked"
+                android:layout_marginTop="12dp"
+                android:text="@string/alerts_blocked"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
