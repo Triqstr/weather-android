@@ -4,7 +4,16 @@ An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.
 It needs Android 10 or newer.
 
-**Version 1.0.1.** There is no ready-made download yet, but you can build it yourself.
+**Version 1.0.2.**
+
+## Install it
+
+1. On your phone, open the [latest release](https://github.com/Triqstr/weather-android/releases/latest)
+   and tap the file ending in `.apk`.
+2. Open the downloaded file. If your phone asks, allow your browser to install apps.
+3. Tap **Install**.
+
+To update later, do the same with the newer file. Your saved weather is kept.
 
 ## What it does
 
@@ -49,5 +58,6 @@ put the SDK folder in a file named `local.properties`, like this:
 | Run the tests | `./gradlew testDebugUnitTest` |
 | Build the app | `./gradlew assembleDebug` |
 | Put it on a phone connected by USB | `./gradlew installDebug` |
+| Build the file for a release (needs the signing key) | `./gradlew assembleRelease` |
 
 The tests are in `app/src/test`. Each one is named in plain English.
