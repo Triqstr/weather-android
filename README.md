@@ -1,4 +1,4 @@
-# My Weather for Android
+# Ward's Weather for Android
 
 An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.

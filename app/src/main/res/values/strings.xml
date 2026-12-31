@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">My Weather</string>
+    <string name="app_name">Ward\'s Weather</string>
     <string name="zip_label">ZIP code</string>
     <string name="show_weather">Show weather</string>
     <string name="loading">Getting the weather…</string>
@@ -37,7 +37,7 @@
     <string name="alerts">Rain and snow alerts</string>
     <string name="alerts_switch">Tell me when rain or snow is coming</string>
     <string name="alerts_note">Checks the next 6 hours, about every 30 minutes. Do not rely on this for dangerous weather.</string>
-    <string name="alerts_blocked">Your phone is blocking notifications from My Weather. You can allow them in Settings, under Apps, My Weather, Notifications.</string>
+    <string name="alerts_blocked">Your phone is blocking notifications from Ward\'s Weather. You can allow them in Settings, under Apps, Ward\'s Weather, Notifications.</string>
     <string name="freezing_rain">freezing rain</string>
     <string name="sleet">sleet</string>
     <string name="snow">snow</string>
@@ -51,8 +51,8 @@
     <string name="alert_text">%1$d%% chance in %2$s. %3$s, %4$d°F.</string>
     <string name="use_location">Use my location</string>
     <string name="finding_location">Finding your location…</string>
-    <string name="location_not_allowed">My Weather is not allowed to use your location. You can type a ZIP code, or allow it in Settings, under Apps, My Weather, Permissions.</string>
+    <string name="location_not_allowed">Ward\'s Weather is not allowed to use your location. You can type a ZIP code, or allow it in Settings, under Apps, Ward\'s Weather, Permissions.</string>
     <string name="location_off">Location is turned off on your phone. Turn it on and try again, or type a ZIP code.</string>
     <string name="location_not_found">Your phone could not find its location. Try again, or type a ZIP code.</string>
-    <string name="outside_area">My Weather only covers the United States.</string>
+    <string name="outside_area">Ward\'s Weather only covers the United States.</string>
 </resources>
