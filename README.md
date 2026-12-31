@@ -1,10 +1,10 @@
-# My Weather for Android
+# Ward's Weather for Android
 
 An Android weather app for the United States, based on
 [Weather Panel](https://github.com/Triqstr/weather-panel) for Linux.
 It needs Android 10 or newer.
 
-**Version 1.0.0.** There is no ready-made download yet, but you can build it yourself.
+**Version 1.0.1.** There is no ready-made download yet, but you can build it yourself.
 
 ## What it does
 
